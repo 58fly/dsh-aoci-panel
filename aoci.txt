@@ -1,7 +1,7 @@
 #AOCI-ROOT-MANIFEST: 1
 #Format-Version: cognition-volumes/v1
 #Locale: zh-CN
-#Project: dsh-aoci-panel
-#Global-Invariants: -
+#Project: DeepSeek Harness 的 AOCI 面板插件：在宿主半暴露 16 个只读/写回路由（状态、绑定诊断、索引文件编辑与备份恢复、健康结论、一键修复、段根改写、派发给 Agent），在浏览器半提供 conversation.view 标签页；另有四个面向模型的接入工具，负责发现工作区、诊断 MCP 绑定、最小修复补丁行。
+#Global-Invariants: 补丁文件绝不走 YAML 序列化往返，只按行区间拼接并保留无关行字节；解析失败的文件绝不写入，每次写入前留时间戳备份。索引条目只能由模型读完源码后撰写——Managed Scope 下 scan --force 被拒、update-entry 强制要 aoci_maintain 签发的 source_sha256，所以任何脚本都不得伪造索引内容或给出假的一键重建按钮。路径归一化只用字符串规则，不得调用 path.resolve，否则同一记录在两台机器上会得到两个答案。运行时依赖必须写进 dependencies 并精确锁版本，不能依赖宿主 node_modules 的偶然可见性。测试必须注入隔离环境，漏钉一个环境变量就会读到开发者真实 ~/.dsh 里的补丁行。
 #Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
 #Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled
