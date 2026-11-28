@@ -83,7 +83,11 @@ test('补丁文件有致命错误时退出码非零，并指出行号', async ()
   assert.match(stdout, /行|line/i, '应指出位置')
 })
 
-test('二进制找不到时退出码非零，并给出下一步', async () => {
+test('二进制找不到时退出码非零，并给出下一步', {
+  skip: process.platform === 'win32'
+    ? 'Windows 上 resolveBinary 会回落到历史默认路径，找不到二进制这个前提不成立'
+    : false,
+}, async () => {
   const home = await fakeHome()
   const { code, stdout } = run(['--dsh-home', home, '--bin', ''], { PATH: '/nonexistent-path-for-test' })
   assert.notEqual(code, 0, '找不到二进制应失败：' + stdout)

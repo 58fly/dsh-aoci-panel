@@ -74,9 +74,13 @@ test('PATH lookup finds a bare POSIX binary and honours the execute bit', async 
   assert.equal(findOnPath({ PATH: `${dir}:/usr/bin` }, 'darwin'), '', 'a non-executable file is not a binary')
 })
 
-test('HOME derives the DSH home when USERPROFILE is absent', () => {
+test('HOME derives the DSH home when USERPROFILE is absent', {
+  skip: process.platform === 'win32'
+    ? 'POSIX 路径推导：Windows 的 path.join 是 win32 实现，HOME=/Users/... 会被重写成 \\Users\\...，无法在本平台模拟'
+    : false,
+}, () => {
   const home = '/Users/operator'
-  const settings = normalizeConfig({}, { HOME: home, DSH_PROFILE: 'desktop' })
+  const settings = normalizeConfig({}, { HOME: home, DSH_PROFILE: 'desktop', DSH_PLATFORM: 'darwin' })
   assert.ok(settings.home.startsWith(home), `home must derive from HOME, got ${settings.home}`)
   assert.equal(settings.home.includes('\\'), false, 'a POSIX home must not contain a backslash')
   assert.ok(settings.profileDir.startsWith(home), 'the profile directory must live under the same home')
@@ -91,7 +95,7 @@ test('userHome prefers the variable the platform actually sets', () => {
 test('the platform default binary path is empty off Windows and unchanged on Windows', () => {
   assert.equal(DEFAULT_CONFIG.aociBinary, '', 'a non-empty default makes the panel fallback unreachable')
 
-  const posix = normalizeConfig({}, { HOME: '/home/operator', DSH_PROFILE: 'desktop' })
+  const posix = normalizeConfig({}, { HOME: '/home/operator', DSH_PROFILE: 'desktop', DSH_PLATFORM: 'darwin' })
   assert.equal(posix.aociBinary, '', 'a Windows path must not be the default off Windows')
   assert.equal(posix.binDir, '', 'the Windows bin directory must not be the default off Windows')
 
@@ -131,10 +135,14 @@ test('a POSIX home with a bin directory resolves a binary end to end', async () 
   assert.ok(settings.home.startsWith(home))
 })
 
-test('no resolved path contains a Windows-only artefact on POSIX', async () => {
+test('no resolved path contains a Windows-only artefact on POSIX', {
+  skip: process.platform === 'win32'
+    ? 'POSIX 专属断言：binDir 来自 os.tmpdir()，Windows 上它本身就是 C:\\... 形式，断言无意义'
+    : false,
+}, async () => {
   const home = await fs.mkdtemp(path.join(os.tmpdir(), 'aoci-nowin-'))
   const binDir = await binFixture(['aoci'])
-  const settings = normalizeConfig({ binDir }, { HOME: home, DSH_PROFILE: 'desktop', PATH: '/nonexistent' })
+  const settings = normalizeConfig({ binDir }, { HOME: home, DSH_PROFILE: 'desktop', PATH: '/nonexistent', DSH_PLATFORM: 'darwin' })
 
   for (const value of [settings.aociBinary, settings.home, settings.profileDir, settings.registryFile]) {
     assert.equal(value.includes('C:/'), false, `${value} must not carry a Windows default`)

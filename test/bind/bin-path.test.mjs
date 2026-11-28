@@ -77,7 +77,12 @@ test('解析入口按固定优先级：显式 → 配置 → PATH → bin 目录
   }
 })
 
-test('配置归一化把解析结果与来源一起带出来', () => {
+test('配置归一化把解析结果与来源一起带出来', {
+  skip: process.platform === 'win32'
+    ? 'POSIX 专属断言：Windows 上 resolveBinary 最后会落到历史默认路径 C:/aoci/bin/aoci-rc19.exe，'
+      + '且 chmod 不生效，这些前提在本平台不成立'
+    : false,
+}, () => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'aoci-bin-cfg-'))
   try {
     const onPath = fakeAoci(path.join(home, 'on-path'))
@@ -91,7 +96,12 @@ test('配置归一化把解析结果与来源一起带出来', () => {
   }
 })
 
-test('完全没有候选时路径为空且来源标 none，不编造默认值', () => {
+test('完全没有候选时路径为空且来源标 none，不编造默认值', {
+  skip: process.platform === 'win32'
+    ? 'POSIX 专属断言：Windows 上 resolveBinary 最后会落到历史默认路径 C:/aoci/bin/aoci-rc19.exe，'
+      + '且 chmod 不生效，这些前提在本平台不成立'
+    : false,
+}, () => {
   const home = mkdtempSync(path.join(os.tmpdir(), 'aoci-bin-none-'))
   try {
     const settings = normalizeConfig({}, envFor(home))
@@ -134,7 +144,12 @@ test('六处取路径统一：宿主半不再各写各的取法', async () => {
   )
 })
 
-test('状态端点真的把解析到的路径带回前端（伪造环境端到端）', async () => {
+test('状态端点真的把解析到的路径带回前端（伪造环境端到端）', {
+  skip: process.platform === 'win32'
+    ? 'POSIX 专属断言：Windows 上 resolveBinary 最后会落到历史默认路径 C:/aoci/bin/aoci-rc19.exe，'
+      + '且 chmod 不生效，这些前提在本平台不成立'
+    : false,
+}, async () => {
   const { apply } = await import('../../lib/index.js')
   const { Readable } = await import('node:stream')
   const home = mkdtempSync(path.join(os.tmpdir(), 'aoci-bin-state-'))
