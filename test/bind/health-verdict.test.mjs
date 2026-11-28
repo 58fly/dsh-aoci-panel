@@ -279,3 +279,59 @@ test('只有索引待撰写、没有可动手项时，tone 必须是 ok —— �
   assert.ok(json.verdict.sub.includes('缺条目'), '摘要应用人话标签：' + json.verdict.sub)
   assert.ok(!json.verdict.sub.includes('code_missing'), '摘要不能露出内部 code：' + json.verdict.sub)
 })
+
+test('索引段根可改写不算报警：它是可选的好事，不该让整页发黄', async () => {
+  const home = await makeHome()
+  const repo = await makeRepo(home, 'Proj')
+  // 段根记着旧机器路径 —— 之前这种情况被算进 warn，用户看到黄色以为出事了。
+  await writeFile(
+    path.join(repo, 'aoci.code.txt'),
+    '===C:/Users/19000/Desktop/Proj/===\n===C:/Users/19000/Desktop/Proj/lib/===\n',
+    'utf8',
+  )
+  const routes = new Map()
+  const services = new Map([
+    ['fs', fakeFs()],
+    ['sessions', { get: () => undefined }],
+    ['workspaceRegistry', { list: () => [] }],
+    [
+      'subprocess',
+      {
+        spawn() {
+          return {
+            done: Promise.resolve({ exitCode: 0 }),
+            collected: {
+              stdout: { readFrom: () => ({ text: JSON.stringify({ ok: true, exit_code: 0, structure_valid: true, governance_aligned: true, findings: [], e_scale: { checked: 0, mismatched: 0, items: [] } }) }) },
+              stderr: { readFrom: () => ({ text: '' }) },
+            },
+            terminate() {},
+            kill() {},
+          }
+        },
+      },
+    ],
+  ])
+  const ctx = {
+    get(name) {
+      return services.get(name)
+    },
+    effect(fn) {
+      const dispose = fn()
+      return typeof dispose === 'function' ? dispose : () => {}
+    },
+    inject() {},
+    webServer: {
+      register(descriptor) {
+        routes.set(descriptor.path, descriptor.handler)
+        return () => routes.delete(descriptor.path)
+      },
+    },
+  }
+  apply(ctx, { updateCheck: false, bind: { home, profile: 'desktop', aociBinary: '/usr/bin/true' } }, isolatedEnv(home))
+
+  const json = await getJson(routes.get('/aoci-panel/health'), '/aoci-panel/health?repo=' + encodeURIComponent(repo))
+  assert.equal(json.relocate, 1, '段根指向旧机器应被识别为可改写')
+  assert.equal(json.bindingFix, 0)
+  assert.equal(json.verdict.tone, 'ok', '可改写不是问题，不能报警：' + JSON.stringify(json.verdict))
+  assert.ok(json.verdict.title.includes('段根'), '仍要告诉用户有这么一件事可做：' + json.verdict.title)
+})
