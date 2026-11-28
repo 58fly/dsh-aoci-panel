@@ -13,6 +13,7 @@
  */
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -334,4 +335,75 @@ test('索引段根可改写不算报警：它是可选的好事，不该让整�
   assert.equal(json.bindingFix, 0)
   assert.equal(json.verdict.tone, 'ok', '可改写不是问题，不能报警：' + JSON.stringify(json.verdict))
   assert.ok(json.verdict.title.includes('段根'), '仍要告诉用户有这么一件事可做：' + json.verdict.title)
+})
+
+test('单仓库页把「重建索引」这条路堵死的原因讲清楚，并给出能做的动作', async () => {
+  const home = await makeHome()
+  const repo = await makeRepo(home, 'Proj')
+  // 段根指向旧机器 + 一条可修绑定问题，模拟用户截图里的状态。
+  await writeFile(path.join(repo, 'aoci.code.txt'), '===C:/Users/19000/Desktop/Proj/===\n', 'utf8')
+  const routes = new Map()
+  const services = new Map([
+    ['fs', fakeFs()],
+    ['sessions', { get: () => undefined }],
+    ['workspaceRegistry', { list: () => [] }],
+    [
+      'subprocess',
+      {
+        spawn() {
+          return {
+            done: Promise.resolve({ exitCode: 1 }),
+            collected: {
+              stdout: { readFrom: () => ({ text: JSON.stringify({ ok: false, exit_code: 1, structure_valid: true, governance_aligned: false, next_action: 'authoring_required', findings: [{ code: 'code_missing', domain: 'code', target: 'a.js' }], e_scale: { checked: 1, mismatched: 0, items: [] } }) }) },
+              stderr: { readFrom: () => ({ text: '' }) },
+            },
+            terminate() {},
+            kill() {},
+          }
+        },
+      },
+    ],
+  ])
+  const ctx = {
+    get(name) {
+      return services.get(name)
+    },
+    effect(fn) {
+      const dispose = fn()
+      return typeof dispose === 'function' ? dispose : () => {}
+    },
+    inject() {},
+    webServer: {
+      register(descriptor) {
+        routes.set(descriptor.path, descriptor.handler)
+        return () => routes.delete(descriptor.path)
+      },
+    },
+  }
+  apply(ctx, { updateCheck: false, bind: { home, profile: 'desktop', aociBinary: '/usr/bin/true' } }, isolatedEnv(home))
+
+  const json = await getJson(routes.get('/aoci-panel/health'), '/aoci-panel/health?repo=' + encodeURIComponent(repo))
+  // 索引类问题必须带一条「为什么没有一键按钮」的说明，否则用户只能看到红色提示却无从下手。
+  const authoring = json.items.filter((item) => item.kind === 'authoring')
+  assert.ok(authoring.length > 0)
+  for (const item of authoring) {
+    assert.ok(String(item.hint || '').length > 0, '每个待撰写项都要说明为什么不能自动修：' + JSON.stringify(item))
+  }
+  // 必须显式给出「重建索引」这条路不可用的原因，而不是让用户自己猜。
+  assert.ok(String(json.rebuildNote || '').length > 0, '必须说明为什么不能一键重建索引')
+  assert.ok(/maintain|模型|撰写/.test(String(json.rebuildNote)), '说明里要点出真正的出路：' + json.rebuildNote)
+  // 能做的动作要能点：段根可改写 + check/verify 通道存在。
+  assert.equal(json.relocate, 1)
+})
+
+test('单仓库页的治理卡片：把「为什么没有一键按钮」写在界面上，并只提供只读动作', async () => {
+  const source = readFileSync(new URL('../../lib/client.js', import.meta.url), 'utf8')
+  // 界面必须解释红色提示的性质，否则用户只会看到红框发愁。
+  assert.ok(source.includes('这些红色提示是什么'), '必须有一块解释红色提示的含义')
+  assert.ok(source.includes('为什么没有「重建索引」按钮'), '必须解释重建索引这条路为什么不通')
+  assert.ok(source.includes('aoci_maintain'), '必须点出真正的出路是 aoci_maintain')
+  assert.ok(source.includes('scan --force'), '必须给出 scan --force 被拒这个事实依据')
+  // 只读动作必须能点，且不包含任何写索引的假按钮。
+  assert.ok(source.includes('重新检查') && source.includes('跑一次 verify') && source.includes('取 Agent Guide'))
+  assert.ok(!/一键重建索引[^"]*onClick/.test(source), '不能给一个点了没用的「一键重建索引」按钮')
 })

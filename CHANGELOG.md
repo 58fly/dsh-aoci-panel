@@ -1,3 +1,20 @@
+## 0.8.6 — 2026-11-28
+
+### 新增
+
+- 单仓库页新增「怎么处理」卡片：说清红色提示是什么、为什么没有「重建索引」按钮、能做的三件事（重新检查 / 跑一次 verify / 取 Agent Guide）。
+- 新增 `/aoci-panel/dispatch` 端点与「交给 Agent 执行」按钮：把撰写索引的任务真的投进当前会话，由 Agent 去调 `aoci_maintain` 领取批次。
+- 健康结论新增 `rebuildNote` 与 `rebuildPrompt`，把「为什么脚本修不了索引」与可直接派发的提示词一起交给前端。
+
+### 合并
+
+- 派发通道不从 `@deepseek-ai/dsh-llm` 导入 `createUserMessage`：插件包目录解析该模块是 `ERR_MODULE_NOT_FOUND`（实测），改为按 DSH 的 user message 最小契约手写 `{id, role, content, source}`，并 flush 会话做持久化确认。
+
+### 边界
+
+- 派发只是把任务交出去，不保证 Agent 一定执行完；索引条目仍然只能由模型撰写。
+- 会话不在线、缺会话编号、提示词为空三种情况一律明确失败并给出下一步，不假装成功。
+
 ## 0.8.5 — 2026-11-28
 
 ### 新增
