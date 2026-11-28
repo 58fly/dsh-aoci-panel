@@ -1,0 +1,79 @@
+{
+  "name": "@58fly/dsh-aoci-panel",
+  "version": "0.8.0",
+  "description": "AOCI 认知面板：多工作区总览、认知视图（价值卡、变更账本、开发须知、认知地图、健康时间线、资产清单）、单仓库索引与治理状态、绑定诊断、索引文件管控（aoci.txt / aoci.meta.txt / aoci.code.txt 的可视化编辑、结构校验、备份与恢复）、快捷动作与提示词，并为未接入的项目提供单仓库与批量引导式初始化；内置 AOCI 接入工具（aoci_bind_status / aoci_bind_repair / aoci_project_init / aoci_doctor，合并自 dsh-aoci-bind），用于发现、诊断、修复 MCP 绑定并初始化未接入的仓库。",
+  "type": "module",
+  "author": {
+    "name": "donyue7",
+    "url": "https://github.com/donyue7"
+  },
+  "contributors": [
+    {
+      "name": "58fly",
+      "url": "https://github.com/58fly"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/58fly/dsh-aoci-panel.git"
+  },
+  "homepage": "https://github.com/58fly/dsh-aoci-panel",
+  "bugs": {
+    "url": "https://github.com/58fly/dsh-aoci-panel/issues"
+  },
+  "main": "lib/index.js",
+  "engines": {
+    "dsh": ">=0.2.0-rc.1",
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "check:pwsh": "pwsh -NoProfile -File scripts/check.ps1",
+    "install:link": "pwsh -NoProfile -File scripts/install.ps1 -Mode local",
+    "install:registry": "pwsh -NoProfile -File scripts/install.ps1 -Mode registry",
+    "uninstall": "pwsh -NoProfile -File scripts/install.ps1 -Mode uninstall",
+    "market": "node scripts/market-index.mjs",
+    "test": "node --test scripts/test-cognition.mjs scripts/test-host.mjs scripts/test-assets.mjs scripts/test-host-routes.mjs test/bind/yamlpatch.test.mjs test/bind/discovery.test.mjs test/bind/binding.test.mjs test/bind/tools.test.mjs test/bind/plugin.test.mjs test/bind/check-deps.test.mjs test/bind/acceptance.test.mjs test/bind/scan-depth.test.mjs test/bind/visibility.test.mjs test/bind/isolation.test.mjs test/bind/platform.test.mjs test/bind/bin-path.test.mjs test/bind/profile-targets.test.mjs && node scripts/test-client-cognition.mjs",
+    "acceptance": "node scripts/acceptance.mjs"
+  },
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "cordis",
+    "plugin",
+    "aoci",
+    "index",
+    "mcp",
+    "ui"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}

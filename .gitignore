@@ -1,0 +1,23 @@
+# DSH / Node
+node_modules/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 安装脚本在本机留下的产物
+*.bak-aoci
+profile-package.json
+
+# AOCI agent host integration (machine-bound; do not commit)
+.codex/config.toml
+.codex/config.toml.backup.*
+
+# 本仓 fork 追加：讨论票与规格票属本地协作产物，不入库
+.scratch/
+.dsh-write-probe

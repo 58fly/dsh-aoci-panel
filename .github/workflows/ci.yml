@@ -1,0 +1,68 @@
+name: CI
+
+# 每次 push 与 PR 都跑自检门 + 单元测试。自检门（scripts/check.mjs）是跨平台的，
+# 因此三个平台都跑：macOS 与 Linux 是一等支持平台，Windows 保留历史目标平台与 pwsh 封装。
+# 任何平台红都算失败；允许跳过的用例必须在日志里写明原因（测试本身用 t.skip 带原因）。
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: 安装运行时依赖（自检的「依赖已安装」断言要求先装）
+        run: npm install --no-audit --no-fund
+
+      - name: 自检门（契约 / 交付清单 / 显示资源 / 行尾 / 语法 / 依赖 / 市场索引）
+        run: node scripts/check.mjs
+
+      - name: 单元测试（配置 / 版本 / 更新检查 / 市场 / 认知解析 / 浏览器半冒烟）
+        run: npm test
+
+      - name: 市场索引可校验
+        run: node scripts/market-index.mjs --check
+
+      - name: 只读验收（三项真实答案，允许失败但必须留痕）
+        run: npm run acceptance
+        continue-on-error: true
+
+  # Windows 额外验证 pwsh 薄封装仍可用（check.ps1 → check.mjs）。
+  # 这个 job 只在 Windows 跑：check.ps1 依赖 pwsh 与 Windows 路径约定，不是跨平台入口。
+  pwsh-wrapper:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: 安装运行时依赖
+        run: npm install --no-audit --no-fund
+
+      - name: pwsh 入口
+        shell: pwsh
+        run: ./scripts/check.ps1
