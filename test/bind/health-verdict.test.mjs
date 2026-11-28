@@ -407,3 +407,12 @@ test('单仓库页的治理卡片：把「为什么没有一键按钮」写在�
   assert.ok(source.includes('重新检查') && source.includes('跑一次 verify') && source.includes('取 Agent Guide'))
   assert.ok(!/一键重建索引[^"]*onClick/.test(source), '不能给一个点了没用的「一键重建索引」按钮')
 })
+
+test('单仓库页也能直接派发：按钮不能藏在另一个标签页里', async () => {
+  const source = readFileSync(new URL('../../lib/client.js', import.meta.url), 'utf8')
+  // 用户看到红色提示的页面就是单仓库页。把「交给 Agent」按钮放在绑定诊断页、
+  // 在这里写一句「去那边找」，等于没有按钮。
+  assert.ok(source.includes('交给 Agent 执行'), '必须有派发按钮')
+  assert.ok(source.includes('/aoci-panel/health'), '单仓库页要拿到提示词就得请求 health')
+  assert.ok(!source.includes('或者把「绑定诊断」页的提示词交给 Agent'), '不能把按钮藏在另一个页面')
+})
