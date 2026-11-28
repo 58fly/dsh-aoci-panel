@@ -1,3 +1,24 @@
+## 0.8.4 — 2026-11-28
+
+### 新增
+
+- 健康检查按「能不能动手」分三档而不是两档：`repairable`（能一键改补丁行）、`relocate`（能一键改写索引段根）、`optional`（仓库本来没接索引）、`authoring`（只能由模型撰写的索引内容）。四档分开计数，`bindingFix` 与 `relocate` 不再混在同一个数字里——之前标题说「1 项可以一键修」而按钮说「没有可机械修的项」，就是因为这两个数被同一个字段承担。
+- 新增 `FINDING_LABELS` 人话标签表与 `labelOf`：`code_missing` 显示为「缺条目」、`code_stale` 显示为「条目过期」、`e_scale` 显示为「规模档位不符」等 18 项，未登记的退回原 code 并把下划线换成空格。界面不再直接暴露内部 code。
+- 新增 `summary` 与 `verdict` 两个字段，结论文案由后端给出。`verdict.tone` 只有三种：真阻断（`wrong_repo`/`path_moved`/`duplicate_binding`/`name_conflict`/`duplicate_server_name`）为 `bad`，有可动手项或索引检查失败为 `warn`，其余为 `ok`。前端只渲染，不再自己判。
+- 绑定诊断页新增「索引待 Agent 撰写」折叠块，按类型分组显示「缺条目 32 · 未进基线 32 · 条目过期 30 · 规模档位不符 9」，并说明这是代码改动后的常态、不阻断会话。
+
+### 合并
+
+- **索引待撰写不再触发报警**：`tone` 判据移除了 `authoring` 分支。索引条目只能由模型读完代码后写（`aoci scan --force` 在 Managed Scope 下被拒，`aoci update-entry` 强制要 `aoci_maintain` 签发的 `--source-sha256`），所以「N 处待撰写」是常态；把它当报警会让整页永远发黄，真正的问题反而被淹掉。
+- 修正面板侧的测试隔离缺口：`apply(ctx, config)` 改为 `apply(ctx, config, env = process.env)`，`bindConfigFor(dshHome, bin, env)` 接收注入环境。此前测试与验收脚本虽然构造了隔离 home，面板侧仍硬读 `process.env`，会把用户真实 `~/.dsh/cordis.patch.yml` 里的补丁行读进来，凭空多出一条 `orphan_row`。票 03 只修了工具侧（`lib/bind/index.js`），面板侧是漏的。
+- 初始化页文案：卡片标题改为「初始化此仓库的 AOCI」，按钮改为「为此仓库建立 AOCI 索引」，环境检查把「aoci CLI 已就绪（全局）」与「此仓库尚未建立 AOCI 索引」拆成两行。此前一个绿勾同时代表「CLI 找到了」和「按钮为什么可点」，用户看到 CLI 明明装过却还有个「安装 AOCI」按钮。
+
+### 边界
+
+- `verdict` 只描述当前这一次探测的结论，不缓存。索引漂移随时会变，界面每次刷新都重新算。
+- 「未接索引」的仓库只计数，不提供一键初始化：`aoci init` 会往别人仓库里写文件，是否要做该由人决定，不该被一个按钮带过去。
+- 前端不再保留任何 tone 判断逻辑。若后端 `verdict` 缺失（老版本面板对上新后端），前端退回 `warn` 并显示原始计数，不猜。
+
 ## 0.8.3 — 2026-11-28
 
 ### 新增
