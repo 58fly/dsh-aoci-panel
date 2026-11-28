@@ -109,14 +109,20 @@ async function main() {
   // ── 检查三：绑定 ────────────────────────────────────────────────────
   try {
     const snapshot = await buildSnapshot(config)
-    const problems = snapshot.diagnosis.problems.length
+    const problems = snapshot.diagnosis.problems
     const orphans = snapshot.diagnosis.orphans.length
     const workspaces = snapshot.diagnosis.workspaces.length
-    const ok = problems === 0
+    // 只有 error 级才算失败。no_index 是「这个仓库没建索引，本来就不在范围内」，
+    // 把它算成问题会让一台机器上几十个无关仓库压掉真正要修的那一条。
+    const errors = problems.filter((problem) => problem.severity === 'error')
+    const warnings = problems.length - errors.length
+    const ok = errors.length === 0
+    const targets = errors.slice(0, 3).map((problem) => `${problem.state} ${problem.target}`).join('；')
     record(
       '绑定',
       ok,
-      `${workspaces} 个工作区 · 问题 ${problems} · 孤儿 ${orphans}`,
+      `${workspaces} 个工作区 · 需处理 ${errors.length} · 提示 ${warnings} · 孤儿 ${orphans}`
+        + (errors.length > 0 ? ` · ${targets}` : ''),
       ok ? '' : '用 aoci_bind_status 看具体项，再用 aoci_bind_repair 修；或点面板的「修复绑定」',
     )
   } catch (error) {

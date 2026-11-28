@@ -105,7 +105,8 @@ test('绑定状态有问题时退出码非零', async () => {
   )
   const { code, stdout } = run(['--dsh-home', home, '--bin', process.execPath])
   assert.notEqual(code, 0, '未绑定的工作区应让脚本失败：' + stdout)
-  assert.match(stdout, /未绑定|问题/, '应指出问题')
+  assert.match(stdout, /需处理 [1-9]/, '应指出要处理的数量')
+  assert.match(stdout, /unbound /, '应点名是哪个仓库没绑定')
 })
 
 test('脚本对文件系统只读：跑完之后目标目录逐字节不变', async () => {
