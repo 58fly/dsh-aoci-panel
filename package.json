@@ -33,7 +33,7 @@
     "install:registry": "pwsh -NoProfile -File scripts/install.ps1 -Mode registry",
     "uninstall": "pwsh -NoProfile -File scripts/install.ps1 -Mode uninstall",
     "market": "node scripts/market-index.mjs",
-    "test": "node --test scripts/test-cognition.mjs scripts/test-host.mjs scripts/test-assets.mjs scripts/test-host-routes.mjs test/bind/yamlpatch.test.mjs test/bind/discovery.test.mjs test/bind/binding.test.mjs test/bind/tools.test.mjs test/bind/plugin.test.mjs test/bind/check-deps.test.mjs test/bind/acceptance.test.mjs test/bind/scan-depth.test.mjs test/bind/visibility.test.mjs test/bind/isolation.test.mjs test/bind/platform.test.mjs test/bind/bin-path.test.mjs test/bind/profile-targets.test.mjs && node scripts/test-client-cognition.mjs",
+    "test": "node --test scripts/test-cognition.mjs scripts/test-host.mjs scripts/test-assets.mjs scripts/test-host-routes.mjs test/bind/yamlpatch.test.mjs test/bind/discovery.test.mjs test/bind/binding.test.mjs test/bind/tools.test.mjs test/bind/plugin.test.mjs test/bind/check-deps.test.mjs test/bind/panel-discovery.test.mjs test/bind/acceptance.test.mjs test/bind/scan-depth.test.mjs test/bind/visibility.test.mjs test/bind/isolation.test.mjs test/bind/platform.test.mjs test/bind/bin-path.test.mjs test/bind/profile-targets.test.mjs && node scripts/test-client-cognition.mjs",
     "acceptance": "node scripts/acceptance.mjs"
   },
   "exports": {
