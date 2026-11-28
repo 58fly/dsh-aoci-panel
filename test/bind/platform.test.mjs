@@ -56,7 +56,12 @@ test('rc ranking works without a .exe suffix', () => {
   assert.equal(rcRankOf('aoci-rc9'), 9)
 })
 
-test('a bin directory lists bare names newest-first and skips non-executables', async () => {
+test('a bin directory lists bare names newest-first and skips non-executables', {
+  skip: process.platform === 'win32'
+    ? '执行位断言依赖真实文件系统语义：Windows 上 chmod 不改变执行位、accessSync(X_OK) 恒成功，'
+      + '即使把 platform 参数写成 darwin 也测不出差别'
+    : false,
+}, async () => {
   const dir = await binFixture(['aoci', 'aoci-rc9', 'aoci-rc19', 'aoci.txt'])
   await fs.writeFile(path.join(dir, 'aoci-rc21'), '#!/bin/sh\n', 'utf8')
   await fs.chmod(path.join(dir, 'aoci-rc21'), 0o644)
@@ -66,7 +71,12 @@ test('a bin directory lists bare names newest-first and skips non-executables', 
   assert.ok(found[0].path.startsWith(dir))
 })
 
-test('PATH lookup finds a bare POSIX binary and honours the execute bit', async () => {
+test('PATH lookup finds a bare POSIX binary and honours the execute bit', {
+  skip: process.platform === 'win32'
+    ? '执行位断言依赖真实文件系统语义：Windows 上 chmod 不改变执行位、accessSync(X_OK) 恒成功，'
+      + '即使把 platform 参数写成 darwin 也测不出差别'
+    : false,
+}, async () => {
   const dir = await binFixture(['aoci'])
   assert.equal(findOnPath({ PATH: `${dir}:/usr/bin` }, 'darwin'), path.join(dir, 'aoci'))
 
