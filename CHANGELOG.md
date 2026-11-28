@@ -1,3 +1,19 @@
+## 0.8.2 — 2026-11-28
+
+### 新增
+
+- 面板新增索引健康检测与一键修复：`/aoci-panel/health` 把问题分成可机械修（repairable）、必须模型撰写（authoring）、没接索引（optional）三类；`/aoci-panel/repair` 一键处理绑定类问题并回报剩余量。
+- 绑定诊断页新增健康区块与「一键修复 N 项」按钮；索引类问题给提示词而不是假按钮。
+
+### 合并
+
+- 修正上一版把 `no_index`（warn 级，仓库本来没打算接 AOCI）混进「可一键修复」计数的问题。
+- 索引检查跑不起来时（如 shell 服务不可用）在标题里明说，不让「0 处待撰写」被误读成索引干净。
+
+### 边界
+
+- AOCI 索引条目只能由模型撰写：`aoci scan --force` 在 Managed Scope 下被拒，`aoci update-entry` 强制要求 `aoci_maintain` 签发的 `source-sha256`。所以索引类问题永远没有一键按钮。
+
 # Changelog
 
 本文件记录用户可见的变更。版本号遵循 [SemVer](https://semver.org/lang/zh-CN/)。
