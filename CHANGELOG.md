@@ -1,3 +1,20 @@
+## 0.8.3 — 2026-11-28
+
+### 新增
+
+- 路径归一化不再依赖运行平台：去掉 `path.resolve`，Windows 的 `D:\data\proj` 与 POSIX 的 `/data/proj` 在任意平台上得到同一个键。同一输入在两处归一化（面板侧与工具侧）曾给出不同答案，是「工具说已绑定、面板说没绑定」的第二个来源。
+- 仓库身份识别：新增 `sameRepository`，按 `#Project` → git remote → 目录尾段逐级判定；补丁行只带 `--repo` 时用它的目录尾段与工作区的 `#Project` 对齐。新增诊断状态 `path_moved`——同一仓库换机器换盘符后，报「路径变了」而不是「指向别的仓库」，并就地改写 `--repo`，不新增行。
+- 面板新增 `/aoci-panel/relocate` 与「改写索引段根」按钮：检测 Code 卷段根是否记着建索引那台机器的绝对路径（`===C:/Users/.../repo/===`），命中时给出一条 `machine_root_path` 可执行项，一键调用 `aoci index relocate` 改成中性根 `===/repo/===`。检测只读，执行走独立端点，CLI 不可用时报错不谎报。
+
+### 合并
+
+- 修正 `test/bind/binding.test.mjs` 的 `wrong_repo` 用例：原夹具两边目录名相同，按新的身份规则属于「同一仓库换了路径」，已改成真正不同的仓库，`path_moved` 另由 `cross-platform-path.test.mjs` 覆盖。
+
+### 边界
+
+- `aoci index relocate` 只改 `aoci.meta.txt`、`aoci.code.txt` 与 `.aoci/baseline.json`，不动补丁行的 `--repo`；补丁行由 `path_moved` 的 replace 修复。两者是不同的东西，缺一不可。
+- 中性根的判据是「开头是不是某台机器上的位置」（盘符或 `users`/`home`/`volumes`/`mnt`/`media`/`private`/`root` 前缀），不是段数——`/app/docs/` 两段也是合法中性根。
+
 ## 0.8.2 — 2026-11-28
 
 ### 新增

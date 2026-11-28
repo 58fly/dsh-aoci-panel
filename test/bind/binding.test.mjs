@@ -81,7 +81,10 @@ test('a row pointing at another repository is repaired in place', async () => {
   const store = await makeRepo(repos, 'StoreProject');
   await writeRegistry(home, [{ id: 'w1', path: store, title: 'StoreProject' }]);
   const patch = path.join(home, 'cordis.patch.yml');
-  await fs.writeFile(patch, boundPatch({ id: 'aoci-storeproject', serverName: 'aoci-storeproject', repo: path.join(home, 'gone', 'StoreProject') }), 'utf8');
+  // A genuinely different repository: different directory tail, no shared
+  // identity anchor. (The same tail would read as "this repo moved" instead,
+  // which is covered by cross-platform-path.test.mjs.)
+  await fs.writeFile(patch, boundPatch({ id: 'aoci-storeproject', serverName: 'aoci-storeproject', repo: path.join(home, 'gone', 'LegacyStore') }), 'utf8');
   const config = configFor(home);
 
   const before = await buildSnapshot(config);
